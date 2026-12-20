@@ -1,0 +1,45 @@
+--- a/tools/tts-server.cpp
++++ b/tools/tts-server.cpp
+@@ -54,6 +54,7 @@
+             "  --host <ip>             Listen address (default: 127.0.0.1)\n"
+             "  --port <n>              Listen port (default: 8080)\n"
+             "  --lang <str>            Language label when a request omits one (default 'None')\n"
++            "  --steps <n>             MaskGIT decode steps per chunk (default 32)\n"
+             "  --no-fa                 Disable flash attention\n"
+             "  --clamp-fp16            Clamp hidden states to FP16 range\n",
+             prog);
+@@ -71,6 +72,7 @@
+     const char *  codec_path = NULL;
+     const char *  device     = NULL;
+     std::string   lang       = "None";
++    int           steps      = 32;
+     server_config cfg;
+     bool          use_fa     = true;
+     bool          clamp_fp16 = false;
+@@ -89,6 +91,12 @@
+             cfg.port = std::atoi(argv[++i]);
+         } else if (!std::strcmp(arg, "--lang") && i + 1 < argc) {
+             lang = argv[++i];
++        } else if (!std::strcmp(arg, "--steps") && i + 1 < argc) {
++            steps = std::atoi(argv[++i]);
++            if (steps <= 0) {
++                print_usage(argv[0]);
++                return 1;
++            }
+         } else if (!std::strcmp(arg, "--no-fa")) {
+             use_fa = false;
+         } else if (!std::strcmp(arg, "--clamp-fp16")) {
+@@ -209,11 +217,12 @@
+     // granularity, the same path either way. A named voice injects its
+     // pre-encoded reference ; an unknown name is rejected instead of
+     // silently falling back to voice design.
+-    be.synthesize = [ov, &lang](const tts_request & req, const tts_sink & sink, std::string & err) -> int {
++    be.synthesize = [ov, &lang, &steps](const tts_request & req, const tts_sink & sink, std::string & err) -> int {
+         struct ov_tts_params p;
+         ov_tts_default_params(&p);
+         p.text = req.input.c_str();
+         p.lang = req.lang.empty() ? lang.c_str() : req.lang.c_str();
++        p.mg_num_step = steps;
+ 
+         // Copy the registered codes out under the lock: the synthesis runs
+         // for seconds, during which another connection may replace or

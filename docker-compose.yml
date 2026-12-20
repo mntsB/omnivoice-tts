@@ -1,0 +1,19 @@
+services:
+  omnivoice-tts:
+    image: ghcr.io/mntsb/omnivoice-tts:latest
+    container_name: omnivoice-tts
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      TTS_LANG: lt          # default language when a request omits one
+      TTS_STEPS: "16"       # MaskGIT decode steps (upstream default 32)
+      TTS_DEVICE: CUDA0     # set "" to autodetect
+      VOICE_NAME: lucija
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
