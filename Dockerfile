@@ -27,10 +27,16 @@ RUN git clone https://github.com/ServeurpersoCom/omnivoice.cpp.git /src \
 COPY patches/0001-tts-server-steps.patch /tmp/
 RUN cd /src && git apply /tmp/0001-tts-server-steps.patch
 
+# libcuda.so driver is not present in the devel image (only the stub under
+# stubs/); the final link needs it resolvable via -L or ggml's VMM symbols
+# stay undefined when linking executables.
+RUN test -f /usr/local/cuda/lib64/stubs/libcuda.so
 RUN cmake -S /src -B /src/build \
         -DGGML_CUDA=ON \
         -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc \
         -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCH}" \
+        -DCMAKE_EXE_LINKER_FLAGS="-L/usr/local/cuda/lib64/stubs" \
+        -DCMAKE_SHARED_LINKER_FLAGS="-L/usr/local/cuda/lib64/stubs" \
     && cmake --build /src/build -j"$(nproc)" --target tts-server omnivoice-codec omnivoice-tts
 
 # -------------------------------------------------------------- runtime stage
