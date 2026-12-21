@@ -36,6 +36,7 @@ RUN test -f /usr/local/cuda/lib64/stubs/libcuda.so.1
 RUN cmake -S /src -B /src/build \
         -DGGML_CUDA=ON \
         -DGGML_CUDA_NO_VMM=ON \
+        -DGGML_NATIVE=OFF \
         -DCMAKE_CUDA_COMPILER=/usr/local/cuda/bin/nvcc \
         -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCH}" \
         -DCMAKE_EXE_LINKER_FLAGS="-L/usr/local/cuda/lib64/stubs" \
