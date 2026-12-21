@@ -42,6 +42,10 @@ RUN cmake -S /src -B /src/build \
         -DCMAKE_SHARED_LINKER_FLAGS="-L/usr/local/cuda/lib64/stubs" \
     && cmake --build /src/build -j"$(nproc)" --target tts-server omnivoice-codec omnivoice-tts
 
+# ggml builds shared libs; the binaries link to them at runtime, so collect
+# every lib*.so* the build produced (libggml, libggml-base, libggml-cpu, libggml-cuda).
+RUN mkdir -p /out/lib && cp -a /src/build/lib*.so* /out/lib/ && ls -la /out/lib
+
 # -------------------------------------------------------------- runtime stage
 FROM nvidia/cuda:${CUDA_TAG}-runtime-ubuntu${UBUNTU_TAG} AS runtime
 
@@ -54,6 +58,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /src/build/tts-server /src/build/omnivoice-codec /src/build/omnivoice-tts /opt/omnivoice/bin/
+COPY --from=build /out/lib/ /opt/omnivoice/lib/
+ENV LD_LIBRARY_PATH=/opt/omnivoice/lib:/usr/local/nvidia/lib:/usr/local/nvidia/lib64
 
 RUN mkdir -p /opt/omnivoice/models /opt/omnivoice/voices \
     && curl -fsSL -o "/opt/omnivoice/models/omnivoice-base-${QUANT}.gguf" \
